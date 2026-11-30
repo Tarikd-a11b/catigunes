@@ -1050,5 +1050,5 @@ body.tam-ekran-acik { overflow: hidden; }
 /* ornek cati secimi: dar ekranda (Ingilizce etiketler uzun) alt satira gecer */
 #npv-secim { flex-wrap: wrap; max-width: 100%; }
 
-/* Pages surumu: gizlenen asistan parcalari */
-#sohbet-form[hidden], #hazir-sorular[hidden], #sohbet-temizle[hidden], .sohbet-not[hidden] { display: none !important; }
+/* Pages surumu: sunucu uyanirken not */
+.uyaniyor { display: block; margin-top: 6px; font-size: 12px; color: #64748b; }

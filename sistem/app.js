@@ -89,8 +89,9 @@ function renk(p) {
   return SINIFLAR.find((s) => p.npv_tl < s.ust).renk;
 }
 
-// GitHub Pages surumu: sunucu yok, veri ../veri/*.json dosyalarindan (araclar/pages_uret.py)
+// GitHub Pages surumu: veri ../veri/*.json dosyalarindan, asistan Render'daki sunucudan (araclar/pages_uret.py)
 const STATIK = true;
+const ASISTAN = "https://catigunes-api.onrender.com";
 async function getir(yol) {
   const u = new URL(yol, "http://x");
   const ad = u.pathname.replace(/^\/api\//, "");
@@ -1360,8 +1361,11 @@ async function soruGonder(soru) {
   sohbetGecmis.push({ rol: "kullanici", metin: soru });
   const bekleyen = mesajEkle("asistan bekliyor", `<span class="nokta"></span><span class="nokta"></span><span class="nokta"></span>`);
   sohbetGonder.disabled = true;
+  // ucretsiz sunucu uyuyorsa ilk cevap gec gelir; kullanici beklemesi gerektigini bilsin
+  const uyaniyor = setTimeout(() => bekleyen.insertAdjacentHTML("beforeend",
+    `<small class="uyaniyor">${dl("Sunucu uyanıyor, ilk cevap bir dakika sürebilir…", "The server is waking up; the first answer can take a minute…")}</small>`), 8000);
   try {
-    const r = await fetch("/api/sohbet", {
+    const r = await fetch(ASISTAN + "/api/sohbet", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mesajlar: sohbetGecmis, dil: DIL }),
@@ -1393,6 +1397,7 @@ async function soruGonder(soru) {
     bekleyen.className = "mesaj asistan hata";
     bekleyen.innerHTML = `<p>${kacis(e.message)}</p>`;
   } finally {
+    clearTimeout(uyaniyor);
     sohbetGonder.disabled = false;
     sohbetKutu.scrollTop = sohbetKutu.scrollHeight;
   }
@@ -1419,17 +1424,11 @@ function karsilamaEkle() {
     <p>Pick one of the topics below or type your own question.</p>`));
   baslangicKartlari();
 }
-if (STATIK) {
-  // asistan sunucu ve API anahtari ister; Pages surumunde kapali
-  mesajEkle("asistan", dl(`<p>Asistan bu çevrimiçi sürümde kapalı: soruları cevaplamak için sunucu ve yapay zekâ anahtarı gerekiyor.
-    Canlı demoda veritabanına doğal dille soru sorulabiliyor ve cevaptaki çatılar yandaki haritada gösteriliyor.</p>
-    <p>Haritayı, öncelik listesini, analiz panosunu ve NPV hesabını bu sayfada kullanabilirsiniz.</p>`,
-    `<p>The assistant is off in this online version: answering questions needs a server and an AI key.
-    In the live demo you can ask the database questions in plain language and the roofs in the answer appear on the map next to it.</p>
-    <p>The map, priority list, analysis board and NPV calculation all work on this page.</p>`));
-  ["sohbet-form", "hazir-sorular", "sohbet-temizle"].forEach((id) => { const e = document.getElementById(id); if (e) e.hidden = true; });
-  document.querySelector(".sohbet-not")?.setAttribute("hidden", "");
-} else karsilamaEkle();
+karsilamaEkle();
+// asistan bolumune yaklasilinca uyuyan sunucu onceden uyandirilir
+new IntersectionObserver((g, o) => {
+  if (g.some((x) => x.isIntersecting)) { o.disconnect(); fetch(ASISTAN + "/api/bolgeler").catch(() => {}); }
+}, { rootMargin: "600px 0px" }).observe(document.getElementById("asistan"));
 
 // ---- menude bulunulan bolumu isaretle ------------------------------
 const menuBaglanti = [...document.querySelectorAll("#menu-baglanti a")];

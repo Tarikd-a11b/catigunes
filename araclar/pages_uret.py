@@ -1,7 +1,7 @@
 """CatiGunes sitesinin GitHub Pages surumunu uretir (sunucusuz, sabit dosya).
 
 Kaynak: ekip reposundaki uygulama/web/static/ (ozel repo). Veri: calisan yerel API'den (varsayilan
-http://127.0.0.1:8000) JSON olarak dokulur. Asistan sunucu + API anahtari istedigi icin Pages'te kapali.
+http://127.0.0.1:8000) JSON olarak dokulur. Asistan sorulari Render.daki catigunes-api sunucusuna gider (ASISTAN).
 
 Kullanim (yerel sunucu acikken):  python araclar/pages_uret.py
 """
@@ -14,6 +14,7 @@ from pathlib import Path
 HEDEF = Path(__file__).resolve().parent.parent
 KAYNAK = Path(r"C:\Users\dmrta\Desktop\Projeler\CatiGunes_Ortak\uygulama\web\static")
 API = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000"
+ASISTAN = "https://catigunes-api.onrender.com"  # Render adresi (catigunes-api reposu)
 KORU = {".git", "araclar", "README.md", ".nojekyll"}
 
 
@@ -37,11 +38,11 @@ def degistir(p, a, b):
 # 1. site dosyalari (eski cikti silinir, araclar/README/.git kalir)
 for x in HEDEF.iterdir():
     if x.name not in KORU:
-        shutil.rmtree(x) if x.is_dir() else x.unlink()
+        shutil.rmtree(x, ignore_errors=True) if x.is_dir() else x.unlink()  # klasor acik kalmissa (Gezgin) ici bosaltilir
 for x in KAYNAK.iterdir():
     if x.name == "tiles":
         continue
-    (shutil.copytree if x.is_dir() else shutil.copy2)(x, HEDEF / x.name)
+    shutil.copytree(x, HEDEF / x.name, dirs_exist_ok=True) if x.is_dir() else shutil.copy2(x, HEDEF / x.name)
 (HEDEF / ".nojekyll").write_text("", encoding="utf-8")
 
 # 2. veri
@@ -55,11 +56,12 @@ for olcut in ["npv", "npv_kwp", "uretim"]:
         yaz(f"siralama_{olcut}_{grup or 'hepsi'}.json", al(f"/api/siralama?olcut={olcut}&limit=200" + (f"&grup={grup}" if grup else "")))
 print("veri:", len(idler), "cati")
 
-# 3. sistem/app.js: /api yerine ../veri, asistan kapali
+# 3. sistem/app.js: /api yerine ../veri; asistan sorulari Render'daki sunucuya (ASISTAN)
 app = HEDEF / "sistem" / "app.js"
 degistir(app, 'async function getir(yol) {\n  const r = await fetch(yol);\n  if (!r.ok) throw new Error(yol + " → " + r.status);\n  return r.json();\n}',
-         '''// GitHub Pages surumu: sunucu yok, veri ../veri/*.json dosyalarindan (araclar/pages_uret.py)
+         """// GitHub Pages surumu: veri ../veri/*.json dosyalarindan, asistan Render'daki sunucudan (araclar/pages_uret.py)
 const STATIK = true;
+const ASISTAN = "%s";
 async function getir(yol) {
   const u = new URL(yol, "http://x");
   const ad = u.pathname.replace(/^\\/api\\//, "");
@@ -70,20 +72,22 @@ async function getir(yol) {
   if (!r.ok) throw new Error(yol + " → " + r.status);
   const j = await r.json();
   return ad === "siralama" ? j.slice(0, Number(u.searchParams.get("limit") || 10)) : j;
-}''')
-degistir(app, "\nkarsilamaEkle();\n", '''
-if (STATIK) {
-  // asistan sunucu ve API anahtari ister; Pages surumunde kapali
-  mesajEkle("asistan", dl(`<p>Asistan bu çevrimiçi sürümde kapalı: soruları cevaplamak için sunucu ve yapay zekâ anahtarı gerekiyor.
-    Canlı demoda veritabanına doğal dille soru sorulabiliyor ve cevaptaki çatılar yandaki haritada gösteriliyor.</p>
-    <p>Haritayı, öncelik listesini, analiz panosunu ve NPV hesabını bu sayfada kullanabilirsiniz.</p>`,
-    `<p>The assistant is off in this online version: answering questions needs a server and an AI key.
-    In the live demo you can ask the database questions in plain language and the roofs in the answer appear on the map next to it.</p>
-    <p>The map, priority list, analysis board and NPV calculation all work on this page.</p>`));
-  ["sohbet-form", "hazir-sorular", "sohbet-temizle"].forEach((id) => { const e = document.getElementById(id); if (e) e.hidden = true; });
-  document.querySelector(".sohbet-not")?.setAttribute("hidden", "");
-} else karsilamaEkle();
-''')
+}""" % ASISTAN)
+degistir(app, 'fetch("/api/sohbet", {', 'fetch(ASISTAN + "/api/sohbet", {')
+degistir(app, "  sohbetGonder.disabled = true;\n  try {",
+         """  sohbetGonder.disabled = true;
+  // ucretsiz sunucu uyuyorsa ilk cevap gec gelir; kullanici beklemesi gerektigini bilsin
+  const uyaniyor = setTimeout(() => bekleyen.insertAdjacentHTML("beforeend",
+    `<small class="uyaniyor">${dl("Sunucu uyanıyor, ilk cevap bir dakika sürebilir…", "The server is waking up; the first answer can take a minute…")}</small>`), 8000);
+  try {""")
+degistir(app, "  } finally {\n    sohbetGonder.disabled = false;", "  } finally {\n    clearTimeout(uyaniyor);\n    sohbetGonder.disabled = false;")
+degistir(app, "\nkarsilamaEkle();\n", """
+karsilamaEkle();
+// asistan bolumune yaklasilinca uyuyan sunucu onceden uyandirilir
+new IntersectionObserver((g, o) => {
+  if (g.some((x) => x.isIntersecting)) { o.disconnect(); fetch(ASISTAN + "/api/bolgeler").catch(() => {}); }
+}, { rootMargin: "600px 0px" }).observe(document.getElementById("asistan"));
+""")
 css = HEDEF / "sistem" / "style.css"
-css.write_text(css.read_text(encoding="utf-8") + "\n/* Pages surumu: gizlenen asistan parcalari */\n#sohbet-form[hidden], #hazir-sorular[hidden], #sohbet-temizle[hidden], .sohbet-not[hidden] { display: none !important; }\n", encoding="utf-8")
+css.write_text(css.read_text(encoding="utf-8") + "\n/* Pages surumu: sunucu uyanirken not */\n.uyaniyor { display: block; margin-top: 6px; font-size: 12px; color: #64748b; }\n", encoding="utf-8")
 print("tamam:", HEDEF)
