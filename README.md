@@ -4,4 +4,6 @@ Rooftop solar suitability and prioritization decision support system for İzmir 
 
 Live site: https://tarikd-a11b.github.io/catigunes/ (English by default, Turkish with the EN | TR switch).
 
-This repository holds only the static web version. Data comes from the project database as JSON files in `veri/`; the AI assistant needs a server and is off here. `araclar/pages_uret.py` regenerates the site from the project's (private) code and a running local API.
+**This repository is a generated publishing copy. Do not edit it by hand.** The source lives in the team repository
+(Tarikd-a11b/CatiGunes_Ortak): site code in `uygulama/web/static/`, generator in `uygulama/yayin/pages_uret.py`.
+Data comes from the project database as JSON files in `veri/`; assistant questions go to the Render server (catigunes-api).
