@@ -1,4 +1,4 @@
-# ÇatıGüneş
+# SolarMap DSS
 
 Rooftop solar suitability and prioritization decision support system for İzmir Atatürk OIZ and public buildings in Çiğli (MIS412 capstone project, İzmir Bakırçay University).
 
