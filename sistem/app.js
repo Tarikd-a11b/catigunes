@@ -100,7 +100,7 @@ async function getir(yol) {
   const r = await fetch(`../veri/${dosya}.json`);
   if (!r.ok) throw new Error(yol + " → " + r.status);
   const j = await r.json();
-  return ad === "siralama" ? j.slice(0, Number(u.searchParams.get("limit") || 10)) : j;
+  return kurumlariCevir(ad === "siralama" ? j.slice(0, Number(u.searchParams.get("limit") || 10)) : j);
 }
 
 // ---- harita ---------------------------------------------------------
@@ -944,7 +944,8 @@ let butceOlcut = "npv";
 
 const adi = (c) => c.kurum_ad || `${TUR_AD[c.tur]} ${c.cati_id}`;
 // dar yerlerde uzun kurum adlarini kisaltir (tam ad ipucunda kalir)
-const KISALTMA = [["İzmir Kâtip Çelebi Üniversitesi", "İKÇÜ"], ["Eğitim ve Araştırma Hastanesi", "EAH"], ["Devlet Hastanesi", "DH"]];
+const KISALTMA = [["İzmir Kâtip Çelebi Üniversitesi", "İKÇÜ"], ["Eğitim ve Araştırma Hastanesi", "EAH"], ["Devlet Hastanesi", "DH"],
+  ["İzmir Kâtip Çelebi University", "IKCU"], ["Training and Research Hospital", "TRH"]];
 const kisaAd = (ad) => KISALTMA.reduce((a, [uzun, kisa]) => a.replace(uzun, kisa), ad);
 const ort = (dizi, f) => dizi.reduce((t, x) => t + f(x), 0) / Math.max(dizi.length, 1);
 const toplam = (dizi, f) => dizi.reduce((t, x) => t + f(x), 0);
@@ -1718,7 +1719,7 @@ async function soruGonder(soru) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mesajlar: sohbetGecmis, dil: DIL }),
     });
-    const d = await r.json();
+    const d = kurumlariCevir(await r.json());
     if (!r.ok) throw new Error(d.detail || r.status);
     sohbetGecmis.push({ rol: "asistan", metin: d.gecmis || d.cevap });
     let html = cevapHtml(d.cevap);
