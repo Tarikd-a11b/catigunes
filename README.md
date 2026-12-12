@@ -1,6 +1,6 @@
 # SolarMap DSS
 
-Rooftop solar suitability and prioritization decision support system for İzmir Atatürk OIZ and public buildings in Çiğli (MIS412 capstone project, İzmir Bakırçay University).
+Rooftop solar suitability and prioritization decision support system for İzmir Atatürk OIZ and public buildings in Çiğli (MIS412 graduation project, İzmir Bakırçay University).
 
 Live site: https://tarikd-a11b.github.io/solarmap-dss/ (English by default, Turkish with the EN | TR switch).
 
